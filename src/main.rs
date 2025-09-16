@@ -1,4 +1,5 @@
 use rand::Rng;
+use std::cmp::Ordering;
 use std::io;
 
 const MAX_GUESS: u32 = 7;
@@ -10,10 +11,17 @@ fn main() {
     loop {
         println!("please input your guess");
         let mut guess = String::new();
-        io::stdin()
-            .read_line(&mut guess)
-            .expect("failed to read input");
-        println!("your guess is {guess}");
+        match io::stdin().read_line(&mut guess) {
+            Ok(0) => {
+                println!("good bye");
+                break;
+            }
+            Ok(_) => {}
+            Err(_) => {
+                println!("error reading input");
+                break;
+            }
+        }
         let guessed_num: i32 = match guess.trim().parse() {
             Ok(num) => num,
             Err(_) => {
@@ -21,21 +29,35 @@ fn main() {
                 continue;
             }
         };
-        if guessed_num == secret_number {
-            println!("you won after {guess_count} guesses");
-            if play_again() {
-                guess_count = 0;
-                secret_number = rand::thread_rng().gen_range(1..=100);
-                continue;
-            }
 
-            break;
-        } else if guessed_num < secret_number {
-            println!("try higher numbers");
-        } else {
-            println!("try a lower number");
+        println!("your guess is {guessed_num}");
+        if !(1..=100).contains(&guessed_num) {
+            println!("please enter a number in range [1..100]");
+            continue;
         }
         guess_count += 1;
+        println!("your guess count is {guess_count} and max guess count is {MAX_GUESS}");
+        match guessed_num.cmp(&secret_number) {
+            Ordering::Less => {
+                println!("too low!");
+            }
+            Ordering::Greater => {
+                println!("too high!");
+            }
+            Ordering::Equal => {
+                println!("you won after {guess_count} guesses");
+                if play_again() {
+                    println!("guess a number in range 1..100");
+                    secret_number = rand::thread_rng().gen_range(1..=100);
+                    guess_count = 0;
+                    continue;
+                } else {
+                    println!("thank you for playing");
+                    break;
+                }
+            }
+        }
+
         if guess_count >= MAX_GUESS {
             println!("game over. secret number is {secret_number}");
             if play_again() {
@@ -43,6 +65,7 @@ fn main() {
                 secret_number = rand::thread_rng().gen_range(1..=100);
                 continue;
             }
+            println!("thank you for playing");
             break;
         }
     }
