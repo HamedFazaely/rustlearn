@@ -1,7 +1,9 @@
 use rand::Rng;
 use std::io;
+
+const MAX_GUESS: u32 = 7;
+
 fn main() {
-    let max_guesses: u32 = 7;
     let mut guess_count: u32 = 0;
     println!("guess the number");
     let mut secret_number = rand::thread_rng().gen_range(1..=100);
@@ -19,7 +21,6 @@ fn main() {
                 continue;
             }
         };
-        guess_count += 1;
         if guessed_num == secret_number {
             println!("you won after {guess_count} guesses");
             if play_again() {
@@ -34,7 +35,8 @@ fn main() {
         } else {
             println!("try a lower number");
         }
-        if guess_count >= max_guesses {
+        guess_count += 1;
+        if guess_count >= MAX_GUESS {
             println!("game over. secret number is {secret_number}");
             if play_again() {
                 guess_count = 0;
@@ -47,14 +49,23 @@ fn main() {
 }
 
 fn play_again() -> bool {
-    let mut x = String::new();
-    println!("want to play again?(y/n)");
-    io::stdin()
-        .read_line(&mut x)
-        .expect("error reading user input");
-    let answer = x.trim().to_lowercase();
-    if answer == "y" || answer == "yes" {
-        return true;
+    loop {
+        println!("want to play again?(y/n)");
+        let mut x = String::new();
+        match io::stdin().read_line(&mut x) {
+            Ok(0) => return false,
+            Ok(_) => match x.trim().to_lowercase().as_str() {
+                "y" | "yes" => return true,
+                "n" | "no" => return false,
+                _ => {
+                    println!("please answer with yes or no");
+                    continue;
+                }
+            },
+            Err(_) => {
+                println!("erorr reading input");
+                return false;
+            }
+        }
     }
-    false
 }
